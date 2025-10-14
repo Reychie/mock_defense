@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>NE-Attend | Meet Attendance Collector</title>
+    <style>
+        body {
+            width: 300px;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin: 0;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .header p {
+            margin: 5px 0 0 0;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        .button {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 8px 0;
+            transition: all 0.3s ease;
+        }
+        .button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+        .status {
+            text-align: center;
+            font-size: 12px;
+            margin-top: 15px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        
+        /* Animation for new participants */
+        @keyframes pulse {
+            0% { background-color: rgba(40, 167, 69, 0.3); }
+            50% { background-color: rgba(40, 167, 69, 0.6); }
+            100% { background-color: rgba(40, 167, 69, 0.3); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .new-participant {
+            animation: pulse 2s ease-in-out, fadeIn 0.5s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🟡 NE-Attend</h1>
+        <p>Meet Attendance Collector</p>
+    </div>
+    
+    <button class="button" id="openDashboard">
+        📊 Open NE-Attend Dashboard
+    </button>
+    
+    <button class="button" id="openReceiver">
+        📊 Open Dashboard
+    </button>
+    
+    <button class="button" id="toggleExtension">
+        🟢 Enable Extension
+    </button>
+
+    <button class="button" id="showRealtime">
+        👀 Show Realtime Monitor
+    </button>
+
+    <button class="button" id="testConnection">
+        🔧 Test Connection
+    </button>
+    
+    <div class="loading" id="loading">
+        Checking connection...
+    </div>
+    
+    <div class="status" id="status">
+        Click a button to get started
+    </div>
+
+    <div id="monitor" style="margin-top:12px; max-height:400px; overflow:auto; background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 0; display:none; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <!-- Header matching the image style -->
+        <div id="monitorHeader" style="background: #f8f9fa; padding: 16px; border-bottom: 1px solid #e0e0e0; text-align: center; font-weight: bold; font-size: 16px; color: #1a365d;">REAL-TIME MEETING STATUS</div>
+        <div id="monitorMeta" style="padding: 8px 16px; font-size: 12px; color: #666; background: #f8f9fa; border-bottom: 1px solid #e0e0e0;">No active meeting</div>
+        
+        <!-- Table view matching the instructor dashboard design -->
+        <div id="attendanceTable" style="display: none;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 11px; background: white;">
+                <thead>
+                    <tr style="background: #EFEFFB; border-bottom: 2px solid #ddd;">
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">GROUP</th>
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">DATE</th>
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">CODELINK</th>
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">STUDENT ID</th>
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">STUDENT NAME</th>
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">TIME IN</th>
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">TIME OUT</th>
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">DURATION</th>
+                        <th style="padding: 8px 6px; text-align: left; font-weight: 800; color: #23225c; font-size: 10px;">LOG</th>
+                    </tr>
+                </thead>
+                <tbody id="attendanceTableBody">
+                    <!-- Dynamic rows will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Fallback simple list view -->
+        <ul id="participantList" style="list-style:none; padding:0; margin:0; display: none; padding: 16px;">
+            <!-- Simple participant list fallback -->
+        </ul>
+        
+        <!-- Control buttons -->
+        <div id="monitorControls" style="padding: 12px 16px; background: #f8f9fa; border-top: 1px solid #e0e0e0; display: flex; gap: 8px;">
+            <button id="refreshMonitor" style="flex: 1; padding: 8px 12px; font-size: 12px; background: #007bff; border: none; border-radius: 4px; color: white; cursor: pointer; font-weight: 500;">🔄 Refresh</button>
+            <button id="exportData" style="flex: 1; padding: 8px 12px; font-size: 12px; background: #28a745; border: none; border-radius: 4px; color: white; cursor: pointer; font-weight: 500;">📊 Export</button>
+            <button id="toggleView" style="flex: 1; padding: 8px 12px; font-size: 12px; background: #6c757d; border: none; border-radius: 4px; color: white; cursor: pointer; font-weight: 500;">📋 Table</button>
+        </div>
+    </div>
+
+    <script src="trackit.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>
